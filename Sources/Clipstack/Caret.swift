@@ -19,14 +19,14 @@ enum Caret {
             let appElement = AXUIElementCreateApplication(app.processIdentifier)
             AXUIElementSetMessagingTimeout(appElement, messagingTimeout)
             enableAccessibilityForChromium(appElement)
-            if let element: AXUIElement = copy(appElement, kAXFocusedUIElementAttribute) {
+            if let element = copyElement(appElement, kAXFocusedUIElementAttribute) {
                 AXUIElementSetMessagingTimeout(element, messagingTimeout)
                 return element
             }
         }
         let system = AXUIElementCreateSystemWide()
         AXUIElementSetMessagingTimeout(system, messagingTimeout)
-        guard let element: AXUIElement = copy(system, kAXFocusedUIElementAttribute) else { return nil }
+        guard let element = copyElement(system, kAXFocusedUIElementAttribute) else { return nil }
         AXUIElementSetMessagingTimeout(element, messagingTimeout)
         return element
     }
@@ -37,7 +37,7 @@ enum Caret {
     }
 
     private static func selectionBounds(of element: AXUIElement) -> NSRect? {
-        guard let rangeValue: AXValue = copy(element, kAXSelectedTextRangeAttribute) else { return nil }
+        guard let rangeValue = copyValue(element, kAXSelectedTextRangeAttribute) else { return nil }
         var range = CFRange()
         guard AXValueGetValue(rangeValue, .cfRange, &range) else { return nil }
         return bounds(of: element, range: range) ?? caretAfterPreviousCharacter(of: element, range: range)
@@ -57,16 +57,16 @@ enum Caret {
         guard AXUIElementCopyParameterizedAttributeValue(
             element, kAXBoundsForRangeParameterizedAttribute as CFString, rangeValue, &value
         ) == .success,
-            let value, CFGetTypeID(value) == AXValueGetTypeID()
+            let boundsValue = value.flatMap(asAXValue)
         else { return nil }
         var rect = CGRect.zero
-        guard AXValueGetValue(value as! AXValue, .cgRect, &rect) else { return nil }
+        guard AXValueGetValue(boundsValue, .cgRect, &rect) else { return nil }
         return onScreen(rect)
     }
 
     private static func singleLineFieldFrame(of element: AXUIElement) -> NSRect? {
-        guard let positionValue: AXValue = copy(element, kAXPositionAttribute),
-              let sizeValue: AXValue = copy(element, kAXSizeAttribute)
+        guard let positionValue = copyValue(element, kAXPositionAttribute),
+              let sizeValue = copyValue(element, kAXSizeAttribute)
         else { return nil }
         var position = CGPoint.zero
         var size = CGSize.zero
@@ -92,11 +92,25 @@ enum Caret {
         return rect
     }
 
-    private static func copy<T>(_ element: AXUIElement, _ attribute: String) -> T? {
-        var value: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(element, attribute as CFString, &value) == .success, let value else {
+    private static func copyElement(_ element: AXUIElement, _ attribute: String) -> AXUIElement? {
+        guard let value = copyAttribute(element, attribute), CFGetTypeID(value) == AXUIElementGetTypeID() else {
             return nil
         }
-        return value as? T
+        return unsafeDowncast(value, to: AXUIElement.self)
+    }
+
+    private static func copyValue(_ element: AXUIElement, _ attribute: String) -> AXValue? {
+        copyAttribute(element, attribute).flatMap(asAXValue)
+    }
+
+    private static func asAXValue(_ value: CFTypeRef) -> AXValue? {
+        guard CFGetTypeID(value) == AXValueGetTypeID() else { return nil }
+        return unsafeDowncast(value, to: AXValue.self)
+    }
+
+    private static func copyAttribute(_ element: AXUIElement, _ attribute: String) -> CFTypeRef? {
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, attribute as CFString, &value) == .success else { return nil }
+        return value
     }
 }
