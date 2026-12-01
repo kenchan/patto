@@ -26,7 +26,7 @@ final class History {
 
     func write(_ item: ClipItem) {
         pasteboard.prepareForNewContents(with: .currentHostOnly)
-        pasteboard.writeObjects([item.pasteboardItem])
+        pasteboard.writeObjects(item.pasteboardItems)
         changeCount = pasteboard.changeCount
         push(item)
     }
@@ -36,8 +36,7 @@ final class History {
         changeCount = pasteboard.changeCount
         let types = Set((pasteboard.types ?? []).map(\.rawValue))
         guard types.isDisjoint(with: Self.ignoredTypes),
-              let pasteboardItem = pasteboard.pasteboardItems?.first,
-              let item = ClipItem(pasteboardItem)
+              let item = ClipItem(pasteboard.pasteboardItems ?? [])
         else { return }
         push(item)
     }

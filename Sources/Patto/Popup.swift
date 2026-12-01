@@ -281,16 +281,18 @@ final class Popup: NSObject, NSTableViewDataSource, NSTableViewDelegate {
             thumbnail.wantsLayer = true
             thumbnail.layer?.cornerRadius = 6
             thumbnail.layer?.masksToBounds = true
-            let size = NSTextField(labelWithString: "")
-            size.font = .systemFont(ofSize: 11)
-            size.textColor = .secondaryLabelColor
+            let caption = NSTextField(labelWithString: "")
+            caption.font = .systemFont(ofSize: 11)
+            caption.textColor = .secondaryLabelColor
+            caption.lineBreakMode = .byTruncatingMiddle
+            caption.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
-            let stack = NSStackView(views: [thumbnail, size])
+            let stack = NSStackView(views: [thumbnail, caption])
             stack.orientation = .horizontal
             stack.alignment = .bottom
             stack.spacing = 8
             cell.imageView = thumbnail
-            cell.textField = size
+            cell.textField = caption
             NSLayoutConstraint.activate([
                 thumbnail.heightAnchor.constraint(equalToConstant: Self.thumbnailHeight),
                 thumbnail.widthAnchor.constraint(lessThanOrEqualToConstant: Self.cardContentWidth * 0.6),
@@ -299,7 +301,7 @@ final class Popup: NSObject, NSTableViewDataSource, NSTableViewDelegate {
             return cell
         }()
         cell.imageView?.image = item.thumbnail?.image
-        cell.textField?.stringValue = item.thumbnail.map { "\(Int($0.pixelSize.width))×\(Int($0.pixelSize.height))" } ?? ""
+        cell.textField?.stringValue = item.thumbnail?.caption ?? ""
         return cell
     }
 
