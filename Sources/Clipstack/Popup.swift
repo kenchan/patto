@@ -18,8 +18,17 @@ final class PopupTable: NSTableView {
         switch Int(event.keyCode) {
         case kVK_Return, kVK_ANSI_KeypadEnter: onEnter?()
         case kVK_Escape: onCancel?()
+        case kVK_ANSI_J where event.modifierFlags.isDisjoint(with: .deviceIndependentFlagsMask): moveSelection(by: 1)
+        case kVK_ANSI_K where event.modifierFlags.isDisjoint(with: .deviceIndependentFlagsMask): moveSelection(by: -1)
         default: super.keyDown(with: event)
         }
+    }
+
+    private func moveSelection(by offset: Int) {
+        guard numberOfRows > 0 else { return }
+        let row = min(max(selectedRow + offset, 0), numberOfRows - 1)
+        selectRowIndexes([row], byExtendingSelection: false)
+        scrollRowToVisible(row)
     }
 }
 
