@@ -31,8 +31,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func showPopup() {
+        let caret = Caret.rect() ?? NSRect(origin: NSEvent.mouseLocation, size: .zero)
         history.checkPasteboard()
-        popup.show(history.items, near: NSRect(origin: NSEvent.mouseLocation, size: .zero))
+        popup.show(history.items, near: caret)
     }
 
     private func paste(_ string: String) {
