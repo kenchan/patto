@@ -5,14 +5,17 @@ import ApplicationServices
 enum Caret {
     private static let messagingTimeout: Float = 0.2
     private static let manualAccessibilityAttribute = "AXManualAccessibility"
+    private static let selectedTextMarkerRangeAttribute = "AXSelectedTextMarkerRange"
+    private static let boundsForTextMarkerRangeAttribute = "AXBoundsForTextMarkerRange"
     private static let singleLineFieldMaxHeight: CGFloat = 60
     private static let textFieldRoles: Set<String> = [kAXTextFieldRole, kAXTextAreaRole, kAXComboBoxRole]
 
-    /// The caret rectangle of the focused text field in the frontmost app, in AppKit screen coordinates.
+    /// The caret rectangle of the focused text field in the frontmost app, in AppKit screen coordinates,
+    /// asked first by character range and then by text marker range.
     /// Falls back to the frame of a single-line field when the caret is unavailable; nil when neither is.
     static func rect() -> NSRect? {
         guard AXIsProcessTrusted(), let element = focusedElement() else { return nil }
-        return selectionBounds(of: element) ?? singleLineFieldFrame(of: element)
+        return selectionBounds(of: element) ?? selectedTextMarkerBounds(of: element) ?? singleLineFieldFrame(of: element)
     }
 
     private static func focusedElement() -> AXUIElement? {
@@ -52,6 +55,19 @@ enum Caret {
               let previous = bounds(of: element, range: previousRange)
         else { return nil }
         return NSRect(x: previous.maxX, y: previous.minY, width: 0, height: previous.height)
+    }
+
+    private static func selectedTextMarkerBounds(of element: AXUIElement) -> NSRect? {
+        guard let markerRange = copyAttribute(element, selectedTextMarkerRangeAttribute) else { return nil }
+        var value: CFTypeRef?
+        guard AXUIElementCopyParameterizedAttributeValue(
+            element, boundsForTextMarkerRangeAttribute as CFString, markerRange, &value
+        ) == .success,
+            let boundsValue = value.flatMap(asAXValue)
+        else { return nil }
+        var rect = CGRect.zero
+        guard AXValueGetValue(boundsValue, .cgRect, &rect) else { return nil }
+        return onScreen(rect)
     }
 
     private static func string(of element: AXUIElement, range: CFRange) -> String? {
