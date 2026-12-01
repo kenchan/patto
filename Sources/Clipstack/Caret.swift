@@ -6,6 +6,7 @@ enum Caret {
     private static let messagingTimeout: Float = 0.2
     private static let manualAccessibilityAttribute = "AXManualAccessibility"
     private static let singleLineFieldMaxHeight: CGFloat = 60
+    private static let textFieldRoles: Set<String> = [kAXTextFieldRole, kAXTextAreaRole, kAXComboBoxRole]
 
     /// The caret rectangle of the focused text field in the frontmost app, in AppKit screen coordinates.
     /// Falls back to the frame of a single-line field when the caret is unavailable; nil when neither is.
@@ -70,7 +71,8 @@ enum Caret {
     }
 
     private static func singleLineFieldFrame(of element: AXUIElement) -> NSRect? {
-        guard let positionValue = copyValue(element, kAXPositionAttribute),
+        guard let role = copyAttribute(element, kAXRoleAttribute) as? String, textFieldRoles.contains(role),
+              let positionValue = copyValue(element, kAXPositionAttribute),
               let sizeValue = copyValue(element, kAXSizeAttribute)
         else { return nil }
         var position = CGPoint.zero
