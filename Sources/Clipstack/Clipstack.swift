@@ -23,9 +23,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var hotKey: HotKey?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        let shortcut = UserDefaults.standard.string(forKey: "shortcut").flatMap(Shortcut.init) ?? .default
+        let setting = UserDefaults.standard.string(forKey: "shortcut")
+        let configured = setting.flatMap(Shortcut.init)
+        let shortcut = configured ?? .default
         hotKey = HotKey(shortcut) { [weak self] in self?.showPopup() }
-        statusItem = makeStatusItem(shortcut: shortcut, registered: hotKey != nil)
+        let rejectedSetting = configured == nil ? setting : nil
+        statusItem = makeStatusItem(shortcut: shortcut, registered: hotKey != nil, rejectedSetting: rejectedSetting)
         Accessibility.requestPermission()
         history.start()
     }
@@ -43,11 +46,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    private func makeStatusItem(shortcut: Shortcut, registered: Bool) -> NSStatusItem {
+    private func makeStatusItem(shortcut: Shortcut, registered: Bool, rejectedSetting: String?) -> NSStatusItem {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = NSImage(systemSymbolName: "doc.on.clipboard", accessibilityDescription: "Clipstack")
         let menu = NSMenu()
         menu.addItem(disabledItem("Clipstack  \(shortcut.display)"))
+        if let rejectedSetting {
+            menu.addItem(disabledItem("Invalid shortcut setting: \(rejectedSetting)"))
+        }
         if !registered {
             menu.addItem(disabledItem("Could not register the shortcut"))
         }
