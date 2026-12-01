@@ -16,18 +16,30 @@ enum Clipstack {
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let history = History()
+    private lazy var popup = Popup { [weak self] in self?.history.write($0) }
     private var statusItem: NSStatusItem?
+    private var hotKey: HotKey?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        statusItem = makeStatusItem()
+        let shortcut = UserDefaults.standard.string(forKey: "shortcut").flatMap(Shortcut.init) ?? .default
+        hotKey = HotKey(shortcut) { [weak self] in self?.showPopup() }
+        statusItem = makeStatusItem(shortcut: shortcut, registered: hotKey != nil)
         history.start()
     }
 
-    private func makeStatusItem() -> NSStatusItem {
+    private func showPopup() {
+        history.checkPasteboard()
+        popup.show(history.items, near: NSRect(origin: NSEvent.mouseLocation, size: .zero))
+    }
+
+    private func makeStatusItem(shortcut: Shortcut, registered: Bool) -> NSStatusItem {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = NSImage(systemSymbolName: "doc.on.clipboard", accessibilityDescription: "Clipstack")
         let menu = NSMenu()
-        menu.addItem(disabledItem("Clipstack"))
+        menu.addItem(disabledItem("Clipstack  \(shortcut.display)"))
+        if !registered {
+            menu.addItem(disabledItem("Could not register the shortcut"))
+        }
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "Quit Clipstack", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         item.menu = menu
