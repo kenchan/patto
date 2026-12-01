@@ -10,11 +10,15 @@ struct Shortcut {
 
     private static let commandLikeModifiers = UInt32(cmdKey | controlKey | optionKey)
 
-    private static let modifierTable: [String: (UInt32, String)] = [
-        "ctrl": (UInt32(controlKey), "⌃"), "control": (UInt32(controlKey), "⌃"),
-        "opt": (UInt32(optionKey), "⌥"), "option": (UInt32(optionKey), "⌥"), "alt": (UInt32(optionKey), "⌥"),
-        "shift": (UInt32(shiftKey), "⇧"),
-        "cmd": (UInt32(cmdKey), "⌘"), "command": (UInt32(cmdKey), "⌘"),
+    private static let modifierTable: [String: UInt32] = [
+        "ctrl": UInt32(controlKey), "control": UInt32(controlKey),
+        "opt": UInt32(optionKey), "option": UInt32(optionKey), "alt": UInt32(optionKey),
+        "shift": UInt32(shiftKey),
+        "cmd": UInt32(cmdKey), "command": UInt32(cmdKey),
+    ]
+
+    private static let modifierSymbolsInMenuOrder: [(UInt32, String)] = [
+        (UInt32(controlKey), "⌃"), (UInt32(optionKey), "⌥"), (UInt32(shiftKey), "⇧"), (UInt32(cmdKey), "⌘"),
     ]
 
     private static let keyTable: [String: Int] = [
@@ -36,16 +40,15 @@ struct Shortcut {
         let parts = spec.lowercased().split(separator: "+").map { $0.trimmingCharacters(in: .whitespaces) }
         guard let key = parts.last, let code = Self.keyTable[key] else { return nil }
         var modifiers: UInt32 = 0
-        var symbols = ""
         for name in parts.dropLast() {
-            guard let (flag, symbol) = Self.modifierTable[name] else { return nil }
+            guard let flag = Self.modifierTable[name] else { return nil }
             modifiers |= flag
-            symbols += symbol
         }
         guard modifiers & Self.commandLikeModifiers != 0 else { return nil }
         keyCode = UInt32(code)
         self.modifiers = modifiers
-        display = symbols + key.uppercased()
+        let symbols = Self.modifierSymbolsInMenuOrder.filter { modifiers & $0.0 != 0 }.map(\.1).joined()
+        display = symbols + (key == "space" ? "Space" : key.uppercased())
     }
 }
 
