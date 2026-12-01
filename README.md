@@ -1,4 +1,4 @@
-# Clipstack
+# Patto
 
 A tiny clipboard history for macOS, in the spirit of Windows' Win+V. Press the shortcut and a small list pops up next to the caret. Pick an item and it is pasted in place.
 
@@ -14,17 +14,17 @@ A tiny clipboard history for macOS, in the spirit of Windows' Win+V. Press the s
 
 ## Install
 
-1. Create a code signing certificate once, so the Accessibility permission survives rebuilds. In Keychain Access, choose Keychain Access > Certificate Assistant > Create a Certificate…, name it `Clipstack Dev`, set Identity Type to Self Signed Root and Certificate Type to Code Signing, and save it to the login keychain
+1. Create a code signing certificate once, so the Accessibility permission survives rebuilds. In Keychain Access, choose Keychain Access > Certificate Assistant > Create a Certificate…, name it `Patto Dev`, set Identity Type to Self Signed Root and Certificate Type to Code Signing, and save it to the login keychain
 2. Build and install:
 
    ```sh
    scripts/install.sh
    ```
 
-   This builds the app, signs it with `Clipstack Dev` (override with `CLIPSTACK_SIGN_IDENTITY`), installs it to `~/Applications/Clipstack.app` and launches it. The first signing may ask for keychain access; choose Always Allow. Without the certificate, the script stops before touching the installed app
-3. Turn on Clipstack in System Settings > Privacy & Security > Accessibility, then relaunch the app. The permission is needed to paste and to find the caret; without it, choosing an item only puts it on the clipboard
+   This builds the app, signs it with `Patto Dev` (override with `PATTO_SIGN_IDENTITY`), installs it to `~/Applications/Patto.app` and launches it. The first signing may ask for keychain access; choose Always Allow. Without the certificate, the script stops before touching the installed app
+3. Turn on Patto in System Settings > Privacy & Security > Accessibility, then relaunch the app. The permission is needed to paste and to find the caret; without it, choosing an item only puts it on the clipboard
 
-To start Clipstack at login, add `~/Applications/Clipstack.app` in System Settings > General > Login Items.
+To start Patto at login, add `~/Applications/Patto.app` in System Settings > General > Login Items.
 
 ## Usage
 
@@ -42,7 +42,7 @@ The list opens next to the caret when the app exposes it through the Accessibili
 The default ⇧⌘V takes over "Paste and Match Style" in apps that use it. To change the shortcut, run the following and relaunch the app:
 
 ```sh
-defaults write com.github.kenchan.clipstack shortcut "ctrl+cmd+v"
+defaults write com.github.kenchan.patto shortcut "ctrl+cmd+v"
 ```
 
 Modifiers are `cmd`, `shift`, `ctrl` and `opt`, and at least one of `cmd`, `ctrl` or `opt` is required. Keys are a–z, 0–9 and `space`. An invalid value falls back to the default and is listed in the menu bar item, next to the shortcut in use.
@@ -51,4 +51,4 @@ Modifiers are `cmd`, `shift`, `ctrl` and `opt`, and at least one of `cmd`, `ctrl
 
 - Pasting sends ⌘ and the key at the V position of an ANSI keyboard, which is V on US and JIS layouts but not on layouts such as Dvorak
 - The pasteboard is checked once a second, so of two copies made within about a second, only the later one is recorded
-- Only what is on the clipboard at launch is picked up from before Clipstack started; earlier copies are not in the history
+- Only what is on the clipboard at launch is picked up from before Patto started; earlier copies are not in the history

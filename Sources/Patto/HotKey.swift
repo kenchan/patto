@@ -54,7 +54,7 @@ struct Shortcut {
 
 @MainActor
 final class HotKey {
-    private static let signature = OSType(0x434C_5053)
+    private static let signature = OSType(0x5041_544F)
     private static var handler: (() -> Void)?
     private var ref: EventHotKeyRef?
 
@@ -67,7 +67,7 @@ final class HotKey {
             return noErr
         }, 1, &spec, nil, nil)
         guard installStatus == noErr else {
-            NSLog("Clipstack: InstallEventHandler failed (%d)", installStatus)
+            NSLog("Patto: InstallEventHandler failed (%d)", installStatus)
             return nil
         }
 
@@ -75,7 +75,7 @@ final class HotKey {
         let options = OptionBits(kEventHotKeyExclusive)
         let status = RegisterEventHotKey(shortcut.keyCode, shortcut.modifiers, id, GetApplicationEventTarget(), options, &ref)
         guard status == noErr else {
-            NSLog("Clipstack: RegisterEventHotKey failed (%d)", status)
+            NSLog("Patto: RegisterEventHotKey failed (%d)", status)
             return nil
         }
     }

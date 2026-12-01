@@ -2,7 +2,7 @@ import AppKit
 
 @main
 @MainActor
-enum Clipstack {
+enum Patto {
     static let app = AppDelegate()
 
     static func main() {
@@ -48,9 +48,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func makeStatusItem(shortcut: Shortcut, registered: Bool, rejectedSetting: String?) -> NSStatusItem {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = NSImage(systemSymbolName: "doc.on.clipboard", accessibilityDescription: "Clipstack")
+        item.button?.image = NSImage(systemSymbolName: "doc.on.clipboard", accessibilityDescription: "Patto")
         let menu = NSMenu()
-        menu.addItem(disabledItem("Clipstack  \(shortcut.display)"))
+        menu.addItem(disabledItem("Patto  \(shortcut.display)"))
         if let rejectedSetting {
             menu.addItem(disabledItem("Invalid shortcut setting: \(rejectedSetting)"))
         }
@@ -58,7 +58,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             menu.addItem(disabledItem("Could not register the shortcut"))
         }
         menu.addItem(.separator())
-        menu.addItem(NSMenuItem(title: "Quit Clipstack", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        menu.addItem(NSMenuItem(title: "Quit Patto", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         item.menu = menu
         return item
     }

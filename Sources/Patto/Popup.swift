@@ -136,7 +136,7 @@ final class Popup: NSObject, NSTableViewDataSource, NSTableViewDelegate {
         glass.cornerRadius = Self.cornerRadius
 
         let content = NSView()
-        let header = label("Clipboard", font: .systemFont(ofSize: 13, weight: .semibold), color: .secondaryLabelColor)
+        let header = label("Patto", font: .systemFont(ofSize: 13, weight: .semibold), color: .secondaryLabelColor)
         let footer = label("⏎ Paste    esc Close", font: .systemFont(ofSize: 11), color: .tertiaryLabelColor)
         footer.alignment = .center
 

@@ -2,9 +2,9 @@
 import PackageDescription
 
 let package = Package(
-    name: "Clipstack",
+    name: "Patto",
     platforms: [.macOS(.v26)],
     targets: [
-        .executableTarget(name: "Clipstack")
+        .executableTarget(name: "Patto")
     ]
 )

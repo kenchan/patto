@@ -3,11 +3,11 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleIdentifier</key>
-	<string>com.github.kenchan.clipstack</string>
+	<string>com.github.kenchan.patto</string>
 	<key>CFBundleName</key>
-	<string>Clipstack</string>
+	<string>Patto</string>
 	<key>CFBundleExecutable</key>
-	<string>Clipstack</string>
+	<string>Patto</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
