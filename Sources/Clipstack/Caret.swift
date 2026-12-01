@@ -44,20 +44,25 @@ enum Caret {
     }
 
     private static func caretAfterPreviousCharacter(of element: AXUIElement, range: CFRange) -> NSRect? {
-        guard range.length == 0, range.location > 0,
-              let previous = bounds(of: element, range: CFRange(location: range.location - 1, length: 1))
+        guard range.length == 0, range.location > 0 else { return nil }
+        let previousRange = CFRange(location: range.location - 1, length: 1)
+        guard let previousCharacter = string(of: element, range: previousRange),
+              !previousCharacter.allSatisfy(\.isNewline),
+              let previous = bounds(of: element, range: previousRange)
         else { return nil }
         return NSRect(x: previous.maxX, y: previous.minY, width: 0, height: previous.height)
     }
 
+    private static func string(of element: AXUIElement, range: CFRange) -> String? {
+        guard let value = parameterizedAttribute(element, kAXStringForRangeParameterizedAttribute, range: range) else {
+            return nil
+        }
+        return value as? String
+    }
+
     private static func bounds(of element: AXUIElement, range: CFRange) -> NSRect? {
-        var range = range
-        guard let rangeValue = AXValueCreate(.cfRange, &range) else { return nil }
-        var value: CFTypeRef?
-        guard AXUIElementCopyParameterizedAttributeValue(
-            element, kAXBoundsForRangeParameterizedAttribute as CFString, rangeValue, &value
-        ) == .success,
-            let boundsValue = value.flatMap(asAXValue)
+        guard let boundsValue = parameterizedAttribute(element, kAXBoundsForRangeParameterizedAttribute, range: range)
+            .flatMap(asAXValue)
         else { return nil }
         var rect = CGRect.zero
         guard AXValueGetValue(boundsValue, .cgRect, &rect) else { return nil }
@@ -106,6 +111,15 @@ enum Caret {
     private static func asAXValue(_ value: CFTypeRef) -> AXValue? {
         guard CFGetTypeID(value) == AXValueGetTypeID() else { return nil }
         return unsafeDowncast(value, to: AXValue.self)
+    }
+
+    private static func parameterizedAttribute(_ element: AXUIElement, _ attribute: String, range: CFRange) -> CFTypeRef? {
+        var range = range
+        guard let rangeValue = AXValueCreate(.cfRange, &range) else { return nil }
+        var value: CFTypeRef?
+        guard AXUIElementCopyParameterizedAttributeValue(element, attribute as CFString, rangeValue, &value) == .success
+        else { return nil }
+        return value
     }
 
     private static func copyAttribute(_ element: AXUIElement, _ attribute: String) -> CFTypeRef? {
