@@ -63,7 +63,6 @@ final class Popup: NSObject, NSTableViewDataSource, NSTableViewDelegate {
     private static let cornerRadius: CGFloat = 18
     private static let gapFromCaret: CGFloat = 4
     private static let maxTextLines = 3
-    private static let maxDisplayLength = 500
     private static let thumbnailHeight: CGFloat = 72
     private static let textFont = NSFont.systemFont(ofSize: 13)
     private static let emptyMessage = "Copy something to see it here"
@@ -221,18 +220,18 @@ final class Popup: NSObject, NSTableViewDataSource, NSTableViewDelegate {
             return textCell(in: tableView, text: Self.emptyMessage, color: .secondaryLabelColor)
         }
         let item = items[row]
-        if let text = item.text {
-            return textCell(in: tableView, text: preview(of: text), color: .labelColor)
+        if let text = item.textPreview {
+            return textCell(in: tableView, text: text, color: .labelColor)
         }
         return imageCell(in: tableView, item: item)
     }
 
     private func rowHeight(_ row: Int) -> CGFloat {
         let contentHeight: CGFloat
-        if items.indices.contains(row), items[row].text == nil {
+        if items.indices.contains(row), items[row].textPreview == nil {
             contentHeight = Self.thumbnailHeight
         } else {
-            let text = items.indices.contains(row) ? preview(of: items[row].text ?? "") : Self.emptyMessage
+            let text = items.indices.contains(row) ? items[row].textPreview ?? "" : Self.emptyMessage
             contentHeight = textHeight(text)
         }
         return contentHeight + Self.cardPadding * 2 + CardRowView.gap
@@ -247,10 +246,6 @@ final class Popup: NSObject, NSTableViewDataSource, NSTableViewDelegate {
         ).height
         let lines = min(max(Int(ceil(measured / lineHeight)), 1), Self.maxTextLines)
         return CGFloat(lines) * lineHeight
-    }
-
-    private func preview(of text: String) -> String {
-        String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.maxDisplayLength))
     }
 
     private func textCell(in tableView: NSTableView, text: String, color: NSColor) -> NSTableCellView {
@@ -301,8 +296,8 @@ final class Popup: NSObject, NSTableViewDataSource, NSTableViewDelegate {
             pin(stack, in: cell)
             return cell
         }()
-        cell.imageView?.image = item.image
-        cell.textField?.stringValue = item.imagePixelSize.map { "\(Int($0.width))×\(Int($0.height))" } ?? ""
+        cell.imageView?.image = item.thumbnail?.image
+        cell.textField?.stringValue = item.thumbnail.map { "\(Int($0.pixelSize.width))×\(Int($0.pixelSize.height))" } ?? ""
         return cell
     }
 

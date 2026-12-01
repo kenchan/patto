@@ -1,4 +1,5 @@
 import AppKit
+import ImageIO
 
 struct ClipItem: Equatable {
     struct Representation: Equatable {
@@ -9,9 +10,17 @@ struct ClipItem: Equatable {
     static let maxBytes = 4 * 1024 * 1024
     static let keptTypes: [NSPasteboard.PasteboardType] = [.string, .rtf, .html, .URL, .png, .tiff]
 
+    struct Thumbnail {
+        let image: NSImage
+        let pixelSize: NSSize
+    }
+
+    static let maxPreviewLength = 500
+    static let thumbnailMaxPixelSize = 144
+
     let representations: [Representation]
-    let text: String?
-    let image: NSImage?
+    let textPreview: String?
+    let thumbnail: Thumbnail?
 
     /// Copies the `keptTypes` representations of a pasteboard item, in that order, while they fit in `maxBytes`;
     /// a representation that does not fit is left out.
@@ -26,15 +35,16 @@ struct ClipItem: Equatable {
             representations.append(Representation(type: type, data: data))
         }
 
-        let text = representations.first { $0.type == .string }
+        let textPreview = representations.first { $0.type == .string }
             .flatMap { String(data: $0.data, encoding: .utf8) }
-            .flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
-        let image = text == nil ? Self.image(in: representations) : nil
-        guard text != nil || image != nil else { return nil }
+            .map { String($0.trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.maxPreviewLength)) }
+            .flatMap { $0.isEmpty ? nil : $0 }
+        let thumbnail = textPreview == nil ? Self.thumbnail(of: representations) : nil
+        guard textPreview != nil || thumbnail != nil else { return nil }
 
         self.representations = representations
-        self.text = text
-        self.image = image
+        self.textPreview = textPreview
+        self.thumbnail = thumbnail
     }
 
     var pasteboardItem: NSPasteboardItem {
@@ -45,23 +55,34 @@ struct ClipItem: Equatable {
         return item
     }
 
-    var imagePixelSize: NSSize? {
-        guard let rep = image?.representations.first else { return nil }
-        return NSSize(width: rep.pixelsWide, height: rep.pixelsHigh)
-    }
-
     static func == (lhs: ClipItem, rhs: ClipItem) -> Bool {
         lhs.representations == rhs.representations
     }
 
-    private static func image(in representations: [Representation]) -> NSImage? {
+    private static func thumbnail(of representations: [Representation]) -> Thumbnail? {
         let imageTypes: [NSPasteboard.PasteboardType] = [.png, .tiff]
         for type in imageTypes {
             if let representation = representations.first(where: { $0.type == type }),
-               let image = NSImage(data: representation.data) {
-                return image
+               let thumbnail = thumbnail(of: representation.data) {
+                return thumbnail
             }
         }
         return nil
+    }
+
+    private static func thumbnail(of data: Data) -> Thumbnail? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let width = properties[kCGImagePropertyPixelWidth] as? Int,
+              let height = properties[kCGImagePropertyPixelHeight] as? Int
+        else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: thumbnailMaxPixelSize,
+        ]
+        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+        let pointSize = NSSize(width: CGFloat(image.width) / 2, height: CGFloat(image.height) / 2)
+        return Thumbnail(image: NSImage(cgImage: image, size: pointSize), pixelSize: NSSize(width: width, height: height))
     }
 }
