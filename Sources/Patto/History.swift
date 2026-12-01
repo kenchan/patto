@@ -31,6 +31,10 @@ final class History {
         push(item)
     }
 
+    func remove(_ item: ClipItem) {
+        items.removeAll { $0 == item }
+    }
+
     func checkPasteboard() {
         guard pasteboard.changeCount != changeCount else { return }
         changeCount = pasteboard.changeCount

@@ -15,11 +15,14 @@ final class PopupTable: NSTableView {
 
     var onEnter: (() -> Void)?
     var onCancel: (() -> Void)?
+    var onDelete: (() -> Void)?
 
     override func keyDown(with event: NSEvent) {
         switch Int(event.keyCode) {
         case kVK_Return, kVK_ANSI_KeypadEnter: onEnter?()
         case kVK_Escape: onCancel?()
+        case kVK_ANSI_D where event.modifierFlags.isDisjoint(with: Self.shortcutModifiers): onDelete?()
+        case kVK_Delete, kVK_ForwardDelete: onDelete?()
         case kVK_ANSI_J where event.modifierFlags.isDisjoint(with: Self.shortcutModifiers): moveSelection(by: 1)
         case kVK_ANSI_K where event.modifierFlags.isDisjoint(with: Self.shortcutModifiers): moveSelection(by: -1)
         default: super.keyDown(with: event)
@@ -74,6 +77,7 @@ final class Popup: NSObject, NSTableViewDataSource, NSTableViewDelegate {
     }
 
     private let onSelect: (ClipItem) -> Void
+    private let onDelete: (ClipItem) -> Void
     private let panel = PopupPanel(
         contentRect: .zero,
         styleMask: [.borderless, .nonactivatingPanel],
@@ -82,9 +86,11 @@ final class Popup: NSObject, NSTableViewDataSource, NSTableViewDelegate {
     )
     private let table = PopupTable()
     private var items: [ClipItem] = []
+    private var caret = NSRect.zero
 
-    init(onSelect: @escaping (ClipItem) -> Void) {
+    init(onSelect: @escaping (ClipItem) -> Void, onDelete: @escaping (ClipItem) -> Void) {
         self.onSelect = onSelect
+        self.onDelete = onDelete
         super.init()
         configurePanel()
         configureTable()
@@ -93,16 +99,29 @@ final class Popup: NSObject, NSTableViewDataSource, NSTableViewDelegate {
 
     func show(_ items: [ClipItem], near caret: NSRect) {
         self.items = items
+        self.caret = caret
+        reload(selecting: 0)
+        panel.orderFrontRegardless()
+        panel.makeKey()
+        panel.makeFirstResponder(table)
+    }
+
+    private func reload(selecting row: Int) {
         table.reloadData()
-        table.selectRowIndexes(items.isEmpty ? [] : [0], byExtendingSelection: false)
+        let selectedRow = min(row, items.count - 1)
+        table.selectRowIndexes(items.isEmpty ? [] : [selectedRow], byExtendingSelection: false)
 
         let listHeight = min((0..<numberOfRows(in: table)).reduce(0) { $0 + rowHeight($1) }, Self.maxListHeight)
         let height = Self.headerHeight + listHeight + Self.footerHeight + Self.outerPadding * 2
         panel.setFrame(frame(near: caret, size: NSSize(width: Self.width, height: height)), display: true)
-        table.scrollRowToVisible(0)
-        panel.orderFrontRegardless()
-        panel.makeKey()
-        panel.makeFirstResponder(table)
+        table.scrollRowToVisible(max(selectedRow, 0))
+    }
+
+    private func deleteCurrentRow() {
+        let row = table.selectedRow
+        guard items.indices.contains(row) else { return }
+        onDelete(items.remove(at: row))
+        reload(selecting: row)
     }
 
     private func configurePanel() {
@@ -129,6 +148,7 @@ final class Popup: NSObject, NSTableViewDataSource, NSTableViewDelegate {
         table.action = #selector(selectClickedRow)
         table.onEnter = { [weak self] in self?.selectCurrentRow() }
         table.onCancel = { [weak self] in self?.panel.orderOut(nil) }
+        table.onDelete = { [weak self] in self?.deleteCurrentRow() }
     }
 
     private func makeContentView() -> NSView {
@@ -137,7 +157,7 @@ final class Popup: NSObject, NSTableViewDataSource, NSTableViewDelegate {
 
         let content = NSView()
         let header = label("Patto", font: .systemFont(ofSize: 13, weight: .semibold), color: .secondaryLabelColor)
-        let footer = label("⏎ Paste    esc Close", font: .systemFont(ofSize: 11), color: .tertiaryLabelColor)
+        let footer = label("⏎ Paste    ⌫ or d Delete    esc Close", font: .systemFont(ofSize: 11), color: .tertiaryLabelColor)
         footer.alignment = .center
 
         let scroll = NSScrollView()

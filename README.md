@@ -34,6 +34,7 @@ To start Patto at login, add `~/Applications/Patto.app` in System Settings > Gen
 | ⇧⌘V | Open the history |
 | ↑ ↓ or k j | Move the selection |
 | Enter or click | Paste the selected item |
+| ⌫ or d | Remove the selected item from the history |
 | Esc | Close |
 
 The list opens next to the caret when the app exposes it through the Accessibility API, next to a single-line text field when only the field is known, and next to the mouse pointer otherwise (terminals usually end up here).

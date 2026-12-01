@@ -18,7 +18,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private static let delayForFocusToReturn: TimeInterval = 0.05
 
     private let history = History()
-    private lazy var popup = Popup { [weak self] in self?.paste($0) }
+    private lazy var popup = Popup(
+        onSelect: { [weak self] in self?.paste($0) },
+        onDelete: { [weak self] in self?.history.remove($0) }
+    )
     private var statusItem: NSStatusItem?
     private var hotKey: HotKey?
 
