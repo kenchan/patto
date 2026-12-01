@@ -2,6 +2,8 @@
 
 A tiny clipboard history for macOS, in the spirit of Windows' Win+V. Press the shortcut and a small list pops up next to the caret. Pick an item and it is pasted in place.
 
+<img src="docs/screenshot.png" alt="Patto listing clipboard history right below the caret in TextEdit" width="808">
+
 - History lives in memory only (up to 30 items). Nothing is written to disk, and the history is gone when the app quits
 - Plain text, RTF, HTML, URLs, PNG and TIFF are kept, up to 4 MB per item, so a pasted item keeps its formatting. A format that does not fit is left out; an item is recorded if its text or image still fits
 - Files copied in Finder are kept as references to the files, all of them when several are copied, and paste back as files. A file moved or deleted afterwards can no longer be pasted
