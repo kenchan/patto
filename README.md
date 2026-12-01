@@ -20,7 +20,7 @@ A tiny clipboard history for macOS, in the spirit of Windows' Win+V. Press the s
    scripts/install.sh
    ```
 
-   This builds the app, signs it with `Clipstack Dev` (override with `CLIPSTACK_SIGN_IDENTITY`), installs it to `~/Applications/Clipstack.app` and launches it. The first signing may ask for keychain access; choose Always Allow. Without the certificate, the script falls back to ad-hoc signing and the permission is lost on every rebuild
+   This builds the app, signs it with `Clipstack Dev` (override with `CLIPSTACK_SIGN_IDENTITY`), installs it to `~/Applications/Clipstack.app` and launches it. The first signing may ask for keychain access; choose Always Allow. Without the certificate, the script stops before touching the installed app
 3. Turn on Clipstack in System Settings > Privacy & Security > Accessibility, then relaunch the app. The permission is needed to paste and to find the caret; without it, choosing an item only puts it on the clipboard
 
 To start Clipstack at login, add `~/Applications/Clipstack.app` in System Settings > General > Login Items.

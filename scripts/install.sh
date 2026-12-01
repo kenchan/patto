@@ -7,6 +7,11 @@ IDENTITY="${CLIPSTACK_SIGN_IDENTITY:-Clipstack Dev}"
 APP=build/Clipstack.app
 DEST="$HOME/Applications/Clipstack.app"
 
+if ! grep -q "\"$IDENTITY\"" <<<"$(security find-identity -p codesigning)"; then
+  echo "error: signing identity \"$IDENTITY\" not found in the keychain; see README.md" >&2
+  exit 1
+fi
+
 swift build -c release
 
 rm -rf "$APP"
@@ -14,13 +19,7 @@ mkdir -p "$APP/Contents/MacOS"
 cp .build/release/Clipstack "$APP/Contents/MacOS/"
 cp Resources/Info.plist "$APP/Contents/"
 
-identities=$(security find-identity -p codesigning)
-if grep -q "\"$IDENTITY\"" <<<"$identities"; then
-  codesign --force --sign "$IDENTITY" --identifier "$BUNDLE_ID" "$APP"
-else
-  echo "warning: signing identity \"$IDENTITY\" not found; falling back to ad-hoc signing (Accessibility permission will be lost on every rebuild)" >&2
-  codesign --force --sign - --identifier "$BUNDLE_ID" "$APP"
-fi
+codesign --force --sign "$IDENTITY" --identifier "$BUNDLE_ID" "$APP"
 codesign -d -r- "$APP" 2>&1 | grep designated || true
 
 pkill -x Clipstack || true
