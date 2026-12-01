@@ -8,6 +8,8 @@ struct Shortcut {
     var modifiers: UInt32
     var display: String
 
+    private static let commandLikeModifiers = UInt32(cmdKey | controlKey | optionKey)
+
     private static let modifierTable: [String: (UInt32, String)] = [
         "ctrl": (UInt32(controlKey), "⌃"), "control": (UInt32(controlKey), "⌃"),
         "opt": (UInt32(optionKey), "⌥"), "option": (UInt32(optionKey), "⌥"), "alt": (UInt32(optionKey), "⌥"),
@@ -28,7 +30,8 @@ struct Shortcut {
     ]
 
     /// Parses a spec such as `"cmd+shift+v"`: modifiers and a key joined by `+`.
-    /// Modifiers are `cmd`, `shift`, `ctrl` and `opt`; keys are a–z, 0–9 and `space`. Nil without any modifier.
+    /// Modifiers are `cmd`, `shift`, `ctrl` and `opt`; keys are a–z, 0–9 and `space`.
+    /// Nil unless at least one of `cmd`, `ctrl` or `opt` is included.
     init?(_ spec: String) {
         let parts = spec.lowercased().split(separator: "+").map { $0.trimmingCharacters(in: .whitespaces) }
         guard let key = parts.last, let code = Self.keyTable[key] else { return nil }
@@ -39,7 +42,7 @@ struct Shortcut {
             modifiers |= flag
             symbols += symbol
         }
-        guard modifiers != 0 else { return nil }
+        guard modifiers & Self.commandLikeModifiers != 0 else { return nil }
         keyCode = UInt32(code)
         self.modifiers = modifiers
         display = symbols + key.uppercased()
@@ -52,7 +55,7 @@ final class HotKey {
     private static var handler: (() -> Void)?
     private var ref: EventHotKeyRef?
 
-    /// Nil when another app has already registered the same combination.
+    /// Nil when the system refuses the registration, for example because the combination is already taken.
     init?(_ shortcut: Shortcut, handler: @escaping () -> Void) {
         Self.handler = handler
         var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
