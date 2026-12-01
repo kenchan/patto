@@ -25,7 +25,7 @@ final class History {
     }
 
     func write(_ item: ClipItem) {
-        pasteboard.clearContents()
+        pasteboard.prepareForNewContents(with: .currentHostOnly)
         pasteboard.writeObjects([item.pasteboardItem])
         changeCount = pasteboard.changeCount
         push(item)
