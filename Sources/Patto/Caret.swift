@@ -44,7 +44,7 @@ enum Caret {
         guard let rangeValue = copyValue(element, kAXSelectedTextRangeAttribute) else { return nil }
         var range = CFRange()
         guard AXValueGetValue(rangeValue, .cfRange, &range) else { return nil }
-        return bounds(of: element, range: range) ?? caretAfterPreviousCharacter(of: element, range: range)
+        return caretAfterPreviousCharacter(of: element, range: range) ?? bounds(of: element, range: range)
     }
 
     private static func caretAfterPreviousCharacter(of element: AXUIElement, range: CFRange) -> NSRect? {
