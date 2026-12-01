@@ -22,8 +22,9 @@ cp Resources/Info.plist "$APP/Contents/"
 codesign --force --sign "$IDENTITY" --identifier "$BUNDLE_ID" "$APP"
 codesign -d -r- "$APP" 2>&1 | grep designated || true
 
-pkill -x Clipstack || true
-while pgrep -x Clipstack >/dev/null; do sleep 0.1; done
+INSTALLED_BINARY="$DEST/Contents/MacOS/Clipstack"
+pkill -f "^$INSTALLED_BINARY" || true
+while pgrep -f "^$INSTALLED_BINARY" >/dev/null; do sleep 0.1; done
 mkdir -p "$HOME/Applications"
 rm -rf "$DEST"
 ditto "$APP" "$DEST"
