@@ -59,13 +59,18 @@ final class HotKey {
     init?(_ shortcut: Shortcut, handler: @escaping () -> Void) {
         Self.handler = handler
         var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
-        InstallEventHandler(GetApplicationEventTarget(), { _, _, _ in
+        let installStatus = InstallEventHandler(GetApplicationEventTarget(), { _, _, _ in
             MainActor.assumeIsolated { HotKey.handler?() }
             return noErr
         }, 1, &spec, nil, nil)
+        guard installStatus == noErr else {
+            NSLog("Clipstack: InstallEventHandler failed (%d)", installStatus)
+            return nil
+        }
 
         let id = EventHotKeyID(signature: Self.signature, id: 1)
-        let status = RegisterEventHotKey(shortcut.keyCode, shortcut.modifiers, id, GetApplicationEventTarget(), 0, &ref)
+        let options = OptionBits(kEventHotKeyExclusive)
+        let status = RegisterEventHotKey(shortcut.keyCode, shortcut.modifiers, id, GetApplicationEventTarget(), options, &ref)
         guard status == noErr else {
             NSLog("Clipstack: RegisterEventHotKey failed (%d)", status)
             return nil
