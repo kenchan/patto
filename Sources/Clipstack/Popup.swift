@@ -31,9 +31,10 @@ final class Popup: NSObject, NSTableViewDataSource, NSTableViewDelegate {
     private static let padding: CGFloat = 6
     private static let gapFromCaret: CGFloat = 4
     private static let maxDisplayLength = 200
+    private static let thumbnailSize: CGFloat = 20
     private static let emptyMessage = "No history"
 
-    private let onSelect: (String) -> Void
+    private let onSelect: (ClipItem) -> Void
     private let panel = PopupPanel(
         contentRect: .zero,
         styleMask: [.borderless, .nonactivatingPanel],
@@ -41,9 +42,9 @@ final class Popup: NSObject, NSTableViewDataSource, NSTableViewDelegate {
         defer: true
     )
     private let table = PopupTable()
-    private var items: [String] = []
+    private var items: [ClipItem] = []
 
-    init(onSelect: @escaping (String) -> Void) {
+    init(onSelect: @escaping (ClipItem) -> Void) {
         self.onSelect = onSelect
         super.init()
         configurePanel()
@@ -51,7 +52,7 @@ final class Popup: NSObject, NSTableViewDataSource, NSTableViewDelegate {
         panel.contentView = makeContentView()
     }
 
-    func show(_ items: [String], near caret: NSRect) {
+    func show(_ items: [ClipItem], near caret: NSRect) {
         self.items = items
         table.reloadData()
         table.selectRowIndexes([0], byExtendingSelection: false)
@@ -146,14 +147,26 @@ final class Popup: NSObject, NSTableViewDataSource, NSTableViewDelegate {
 
     func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
         let cell = reusableCell(in: tableView)
-        if items.indices.contains(row) {
-            cell.textField?.stringValue = oneLine(items[row])
-            cell.textField?.textColor = .labelColor
-        } else {
+        guard items.indices.contains(row) else {
             cell.textField?.stringValue = Self.emptyMessage
             cell.textField?.textColor = .secondaryLabelColor
+            cell.imageView?.isHidden = true
+            return cell
         }
+        let item = items[row]
+        cell.textField?.stringValue = title(of: item)
+        cell.textField?.textColor = .labelColor
+        cell.imageView?.image = item.image
+        cell.imageView?.isHidden = item.image == nil
         return cell
+    }
+
+    private func title(of item: ClipItem) -> String {
+        if let text = item.text {
+            return oneLine(text)
+        }
+        guard let size = item.imagePixelSize else { return "Image" }
+        return "Image \(Int(size.width))×\(Int(size.height))"
     }
 
     private func oneLine(_ text: String) -> String {
@@ -170,15 +183,26 @@ final class Popup: NSObject, NSTableViewDataSource, NSTableViewDelegate {
         }
         let cell = NSTableCellView()
         cell.identifier = id
+
+        let thumbnail = NSImageView()
+        thumbnail.imageScaling = .scaleProportionallyDown
         let field = NSTextField(labelWithString: "")
         field.lineBreakMode = .byTruncatingTail
-        field.translatesAutoresizingMaskIntoConstraints = false
-        cell.addSubview(field)
+        field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+
+        let stack = NSStackView(views: [thumbnail, field])
+        stack.orientation = .horizontal
+        stack.spacing = 6
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        cell.addSubview(stack)
+        cell.imageView = thumbnail
         cell.textField = field
         NSLayoutConstraint.activate([
-            field.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 6),
-            field.trailingAnchor.constraint(equalTo: cell.trailingAnchor, constant: -6),
-            field.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
+            thumbnail.widthAnchor.constraint(equalToConstant: Self.thumbnailSize),
+            thumbnail.heightAnchor.constraint(equalToConstant: Self.thumbnailSize),
+            stack.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 6),
+            stack.trailingAnchor.constraint(lessThanOrEqualTo: cell.trailingAnchor, constant: -6),
+            stack.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
         ])
         return cell
     }

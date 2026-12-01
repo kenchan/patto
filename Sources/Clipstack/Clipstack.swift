@@ -36,8 +36,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         popup.show(history.items, near: caret)
     }
 
-    private func paste(_ string: String) {
-        history.write(string)
+    private func paste(_ item: ClipItem) {
+        history.write(item)
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.delayForFocusToReturn) {
             Paste.commandV()
         }
