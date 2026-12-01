@@ -15,17 +15,26 @@ A tiny clipboard history for macOS, in the spirit of Windows' Win+V. Press the s
 
 ## Install
 
-1. Create a code signing certificate once, so the Accessibility permission survives rebuilds. In Keychain Access, choose Keychain Access > Certificate Assistant > Create a Certificate…, name it `Patto Dev`, set Identity Type to Self Signed Root and Certificate Type to Code Signing, and save it to the login keychain
-2. Build and install:
+Patto is built from source on your own Mac. The install script produces a local development build signed with your own certificate; it is not a notarized build that can be handed to other Macs.
+
+1. Get the source:
+
+   ```sh
+   git clone https://github.com/kenchan/patto.git
+   cd patto
+   ```
+
+2. Create a code signing certificate once, so the Accessibility permission survives rebuilds. In Keychain Access, choose Keychain Access > Certificate Assistant > Create a Certificate…, name it `Patto Dev`, set Identity Type to Self Signed Root and Certificate Type to Code Signing, and save it to the login keychain
+3. Build and install:
 
    ```sh
    scripts/install.sh
    ```
 
    This builds the app, signs it with `Patto Dev` (override with `PATTO_SIGN_IDENTITY`), installs it to `~/Applications/Patto.app` and launches it. The first signing may ask for keychain access; choose Always Allow. Without the certificate, the script stops before touching the installed app
-3. Turn on Patto in System Settings > Privacy & Security > Accessibility, then relaunch the app. The permission is needed to paste and to find the caret; without it, choosing an item only puts it on the clipboard
+4. Turn on Patto in System Settings > Privacy & Security > Accessibility, then relaunch the app. The permission is needed to paste and to find the caret; without it, choosing an item only puts it on the clipboard
 
-To start Patto at login, add `~/Applications/Patto.app` in System Settings > General > Login Items.
+To start Patto at login, add `~/Applications/Patto.app` in System Settings > General > Login Items. To quit it, choose Quit Patto from its menu bar item.
 
 ## Usage
 
