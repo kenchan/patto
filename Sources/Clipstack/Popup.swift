@@ -23,16 +23,45 @@ final class PopupTable: NSTableView {
     }
 }
 
+final class CardRowView: NSTableRowView {
+    static let gap: CGFloat = 6
+    static let cornerRadius: CGFloat = 10
+
+    private var cardPath: NSBezierPath {
+        let rect = bounds.insetBy(dx: 0, dy: Self.gap / 2)
+        return NSBezierPath(roundedRect: rect, xRadius: Self.cornerRadius, yRadius: Self.cornerRadius)
+    }
+
+    override func drawBackground(in dirtyRect: NSRect) {
+        NSColor.labelColor.withAlphaComponent(0.06).setFill()
+        cardPath.fill()
+    }
+
+    override func drawSelection(in dirtyRect: NSRect) {
+        NSColor.controlAccentColor.setFill()
+        cardPath.fill()
+    }
+}
+
 @MainActor
 final class Popup: NSObject, NSTableViewDataSource, NSTableViewDelegate {
-    private static let width: CGFloat = 380
-    private static let rowHeight: CGFloat = 24
-    private static let visibleRows = 10
-    private static let padding: CGFloat = 6
+    private static let width: CGFloat = 360
+    private static let maxListHeight: CGFloat = 420
+    private static let outerPadding: CGFloat = 10
+    private static let cardPadding: CGFloat = 10
+    private static let headerHeight: CGFloat = 22
+    private static let footerHeight: CGFloat = 20
+    private static let cornerRadius: CGFloat = 18
     private static let gapFromCaret: CGFloat = 4
-    private static let maxDisplayLength = 200
-    private static let thumbnailSize: CGFloat = 20
-    private static let emptyMessage = "No history"
+    private static let maxTextLines = 3
+    private static let maxDisplayLength = 500
+    private static let thumbnailHeight: CGFloat = 72
+    private static let textFont = NSFont.systemFont(ofSize: 13)
+    private static let emptyMessage = "Copy something to see it here"
+
+    private static var cardContentWidth: CGFloat {
+        width - outerPadding * 2 - cardPadding * 2
+    }
 
     private let onSelect: (ClipItem) -> Void
     private let panel = PopupPanel(
@@ -58,8 +87,8 @@ final class Popup: NSObject, NSTableViewDataSource, NSTableViewDelegate {
         table.selectRowIndexes([0], byExtendingSelection: false)
         table.scrollRowToVisible(0)
 
-        let rowCount = max(items.count, 1)
-        let height = CGFloat(min(rowCount, Self.visibleRows)) * Self.rowHeight + Self.padding * 2
+        let listHeight = min((0..<numberOfRows(in: table)).reduce(0) { $0 + rowHeight($1) }, Self.maxListHeight)
+        let height = Self.headerHeight + listHeight + Self.footerHeight + Self.outerPadding * 2
         panel.setFrame(frame(below: caret, size: NSSize(width: Self.width, height: height)), display: true)
         panel.orderFrontRegardless()
         panel.makeKey()
@@ -76,13 +105,12 @@ final class Popup: NSObject, NSTableViewDataSource, NSTableViewDelegate {
     }
 
     private func configureTable() {
-        let column = NSTableColumn(identifier: .init("text"))
+        let column = NSTableColumn(identifier: .init("item"))
         column.resizingMask = .autoresizingMask
         table.addTableColumn(column)
         table.headerView = nil
         table.style = .plain
         table.backgroundColor = .clear
-        table.rowHeight = Self.rowHeight
         table.intercellSpacing = .zero
         table.columnAutoresizingStyle = .uniformColumnAutoresizingStyle
         table.dataSource = self
@@ -94,28 +122,49 @@ final class Popup: NSObject, NSTableViewDataSource, NSTableViewDelegate {
     }
 
     private func makeContentView() -> NSView {
-        let background = NSVisualEffectView()
-        background.material = .menu
-        background.state = .active
-        background.wantsLayer = true
-        background.layer?.cornerRadius = 8
-        background.layer?.masksToBounds = true
+        let glass = NSGlassEffectView()
+        glass.cornerRadius = Self.cornerRadius
+
+        let content = NSView()
+        let header = label("Clipboard", font: .systemFont(ofSize: 13, weight: .semibold), color: .secondaryLabelColor)
+        let footer = label("⏎ Paste    esc Close", font: .systemFont(ofSize: 11), color: .tertiaryLabelColor)
+        footer.alignment = .center
 
         let scroll = NSScrollView()
         scroll.documentView = table
         scroll.drawsBackground = false
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
-        scroll.translatesAutoresizingMaskIntoConstraints = false
 
-        background.addSubview(scroll)
+        for view in [header, scroll, footer] {
+            view.translatesAutoresizingMaskIntoConstraints = false
+            content.addSubview(view)
+        }
+        let padding = Self.outerPadding
         NSLayoutConstraint.activate([
-            scroll.leadingAnchor.constraint(equalTo: background.leadingAnchor, constant: Self.padding),
-            scroll.trailingAnchor.constraint(equalTo: background.trailingAnchor, constant: -Self.padding),
-            scroll.topAnchor.constraint(equalTo: background.topAnchor, constant: Self.padding),
-            scroll.bottomAnchor.constraint(equalTo: background.bottomAnchor, constant: -Self.padding),
+            header.topAnchor.constraint(equalTo: content.topAnchor, constant: padding),
+            header.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: padding + 4),
+            header.heightAnchor.constraint(equalToConstant: Self.headerHeight),
+
+            scroll.topAnchor.constraint(equalTo: header.bottomAnchor),
+            scroll.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: padding),
+            scroll.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -padding),
+            scroll.bottomAnchor.constraint(equalTo: footer.topAnchor),
+
+            footer.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: padding),
+            footer.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -padding),
+            footer.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -padding),
+            footer.heightAnchor.constraint(equalToConstant: Self.footerHeight),
         ])
-        return background
+        glass.contentView = content
+        return glass
+    }
+
+    private func label(_ text: String, font: NSFont, color: NSColor) -> NSTextField {
+        let field = NSTextField(labelWithString: text)
+        field.font = font
+        field.textColor = color
+        return field
     }
 
     private func frame(below caret: NSRect, size: NSSize) -> NSRect {
@@ -145,65 +194,116 @@ final class Popup: NSObject, NSTableViewDataSource, NSTableViewDelegate {
         max(items.count, 1)
     }
 
+    func tableView(_ tableView: NSTableView, heightOfRow row: Int) -> CGFloat {
+        rowHeight(row)
+    }
+
+    func tableView(_ tableView: NSTableView, shouldSelectRow row: Int) -> Bool {
+        items.indices.contains(row)
+    }
+
+    func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
+        CardRowView()
+    }
+
     func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
-        let cell = reusableCell(in: tableView)
         guard items.indices.contains(row) else {
-            cell.textField?.stringValue = Self.emptyMessage
-            cell.textField?.textColor = .secondaryLabelColor
-            cell.imageView?.isHidden = true
-            return cell
+            return textCell(in: tableView, text: Self.emptyMessage, color: .secondaryLabelColor)
         }
         let item = items[row]
-        cell.textField?.stringValue = title(of: item)
-        cell.textField?.textColor = .labelColor
-        cell.imageView?.image = item.image
-        cell.imageView?.isHidden = item.image == nil
-        return cell
-    }
-
-    private func title(of item: ClipItem) -> String {
         if let text = item.text {
-            return oneLine(text)
+            return textCell(in: tableView, text: preview(of: text), color: .labelColor)
         }
-        guard let size = item.imagePixelSize else { return "Image" }
-        return "Image \(Int(size.width))×\(Int(size.height))"
+        return imageCell(in: tableView, item: item)
     }
 
-    private func oneLine(_ text: String) -> String {
-        let flattened = text
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .replacingOccurrences(of: "\n", with: " ⏎ ")
-        return String(flattened.prefix(Self.maxDisplayLength))
+    private func rowHeight(_ row: Int) -> CGFloat {
+        let contentHeight: CGFloat
+        if items.indices.contains(row), items[row].text == nil {
+            contentHeight = Self.thumbnailHeight
+        } else {
+            let text = items.indices.contains(row) ? preview(of: items[row].text ?? "") : Self.emptyMessage
+            contentHeight = textHeight(text)
+        }
+        return contentHeight + Self.cardPadding * 2 + CardRowView.gap
     }
 
-    private func reusableCell(in tableView: NSTableView) -> NSTableCellView {
-        let id = NSUserInterfaceItemIdentifier("cell")
-        if let cell = tableView.makeView(withIdentifier: id, owner: nil) as? NSTableCellView {
+    private func textHeight(_ text: String) -> CGFloat {
+        let lineHeight = ceil(Self.textFont.ascender - Self.textFont.descender + Self.textFont.leading)
+        let measured = (text as NSString).boundingRect(
+            with: NSSize(width: Self.cardContentWidth, height: .greatestFiniteMagnitude),
+            options: [.usesLineFragmentOrigin, .usesFontLeading],
+            attributes: [.font: Self.textFont]
+        ).height
+        let lines = min(max(Int(ceil(measured / lineHeight)), 1), Self.maxTextLines)
+        return CGFloat(lines) * lineHeight
+    }
+
+    private func preview(of text: String) -> String {
+        String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.maxDisplayLength))
+    }
+
+    private func textCell(in tableView: NSTableView, text: String, color: NSColor) -> NSTableCellView {
+        let id = NSUserInterfaceItemIdentifier("text")
+        let cell = tableView.makeView(withIdentifier: id, owner: nil) as? NSTableCellView ?? {
+            let cell = NSTableCellView()
+            cell.identifier = id
+            let field = NSTextField(wrappingLabelWithString: "")
+            field.font = Self.textFont
+            field.maximumNumberOfLines = Self.maxTextLines
+            field.lineBreakMode = .byTruncatingTail
+            field.cell?.truncatesLastVisibleLine = true
+            field.preferredMaxLayoutWidth = Self.cardContentWidth
+            cell.textField = field
+            pin(field, in: cell)
             return cell
-        }
-        let cell = NSTableCellView()
-        cell.identifier = id
-
-        let thumbnail = NSImageView()
-        thumbnail.imageScaling = .scaleProportionallyDown
-        let field = NSTextField(labelWithString: "")
-        field.lineBreakMode = .byTruncatingTail
-        field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-
-        let stack = NSStackView(views: [thumbnail, field])
-        stack.orientation = .horizontal
-        stack.spacing = 6
-        stack.translatesAutoresizingMaskIntoConstraints = false
-        cell.addSubview(stack)
-        cell.imageView = thumbnail
-        cell.textField = field
-        NSLayoutConstraint.activate([
-            thumbnail.widthAnchor.constraint(equalToConstant: Self.thumbnailSize),
-            thumbnail.heightAnchor.constraint(equalToConstant: Self.thumbnailSize),
-            stack.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 6),
-            stack.trailingAnchor.constraint(lessThanOrEqualTo: cell.trailingAnchor, constant: -6),
-            stack.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
-        ])
+        }()
+        cell.textField?.stringValue = text
+        cell.textField?.textColor = color
         return cell
+    }
+
+    private func imageCell(in tableView: NSTableView, item: ClipItem) -> NSTableCellView {
+        let id = NSUserInterfaceItemIdentifier("image")
+        let cell = tableView.makeView(withIdentifier: id, owner: nil) as? NSTableCellView ?? {
+            let cell = NSTableCellView()
+            cell.identifier = id
+            let thumbnail = NSImageView()
+            thumbnail.imageScaling = .scaleProportionallyUpOrDown
+            thumbnail.imageAlignment = .alignLeft
+            thumbnail.wantsLayer = true
+            thumbnail.layer?.cornerRadius = 6
+            thumbnail.layer?.masksToBounds = true
+            let size = NSTextField(labelWithString: "")
+            size.font = .systemFont(ofSize: 11)
+            size.textColor = .secondaryLabelColor
+
+            let stack = NSStackView(views: [thumbnail, size])
+            stack.orientation = .horizontal
+            stack.alignment = .bottom
+            stack.spacing = 8
+            cell.imageView = thumbnail
+            cell.textField = size
+            NSLayoutConstraint.activate([
+                thumbnail.heightAnchor.constraint(equalToConstant: Self.thumbnailHeight),
+                thumbnail.widthAnchor.constraint(lessThanOrEqualToConstant: Self.cardContentWidth * 0.6),
+            ])
+            pin(stack, in: cell)
+            return cell
+        }()
+        cell.imageView?.image = item.image
+        cell.textField?.stringValue = item.imagePixelSize.map { "\(Int($0.width))×\(Int($0.height))" } ?? ""
+        return cell
+    }
+
+    private func pin(_ view: NSView, in cell: NSView) {
+        view.translatesAutoresizingMaskIntoConstraints = false
+        cell.addSubview(view)
+        let inset = Self.cardPadding
+        NSLayoutConstraint.activate([
+            view.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: inset),
+            view.trailingAnchor.constraint(lessThanOrEqualTo: cell.trailingAnchor, constant: -inset),
+            view.topAnchor.constraint(equalTo: cell.topAnchor, constant: inset + CardRowView.gap / 2),
+        ])
     }
 }
