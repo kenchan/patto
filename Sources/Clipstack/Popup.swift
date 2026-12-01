@@ -95,11 +95,11 @@ final class Popup: NSObject, NSTableViewDataSource, NSTableViewDelegate {
         self.items = items
         table.reloadData()
         table.selectRowIndexes(items.isEmpty ? [] : [0], byExtendingSelection: false)
-        table.scrollRowToVisible(0)
 
         let listHeight = min((0..<numberOfRows(in: table)).reduce(0) { $0 + rowHeight($1) }, Self.maxListHeight)
         let height = Self.headerHeight + listHeight + Self.footerHeight + Self.outerPadding * 2
-        panel.setFrame(frame(below: caret, size: NSSize(width: Self.width, height: height)), display: true)
+        panel.setFrame(frame(near: caret, size: NSSize(width: Self.width, height: height)), display: true)
+        table.scrollRowToVisible(0)
         panel.orderFrontRegardless()
         panel.makeKey()
         panel.makeFirstResponder(table)
@@ -177,16 +177,16 @@ final class Popup: NSObject, NSTableViewDataSource, NSTableViewDelegate {
         return field
     }
 
-    private func frame(below caret: NSRect, size: NSSize) -> NSRect {
+    private func frame(near caret: NSRect, size: NSSize) -> NSRect {
         let screen = NSScreen.screens.first { $0.frame.intersects(caret.insetBy(dx: -1, dy: -1)) } ?? NSScreen.main
         let visible = screen?.visibleFrame ?? .zero
-        var origin = NSPoint(x: caret.minX, y: caret.minY - Self.gapFromCaret - size.height)
-        if origin.y < visible.minY {
-            origin.y = caret.maxY + Self.gapFromCaret
-        }
-        origin.x = min(max(origin.x, visible.minX), visible.maxX - size.width)
-        origin.y = min(max(origin.y, visible.minY), visible.maxY - size.height)
-        return NSRect(origin: origin, size: size)
+        let spaceBelow = caret.minY - Self.gapFromCaret - visible.minY
+        let spaceAbove = visible.maxY - caret.maxY - Self.gapFromCaret
+        let opensBelow = size.height <= spaceBelow || spaceBelow >= spaceAbove
+        let height = min(size.height, max(opensBelow ? spaceBelow : spaceAbove, 0))
+        let y = opensBelow ? caret.minY - Self.gapFromCaret - height : caret.maxY + Self.gapFromCaret
+        let x = min(max(caret.minX, visible.minX), visible.maxX - size.width)
+        return NSRect(x: x, y: y, width: size.width, height: height)
     }
 
     @objc private func selectClickedRow() {
