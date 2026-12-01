@@ -7,25 +7,28 @@ struct ClipItem: Equatable {
     }
 
     static let maxBytes = 4 * 1024 * 1024
+    static let keptTypes: [NSPasteboard.PasteboardType] = [.string, .rtf, .html, .URL, .png, .tiff]
 
     let representations: [Representation]
     let text: String?
     let image: NSImage?
 
-    /// Copies every representation of a pasteboard item.
-    /// Nil when it is a file copy, exceeds `maxBytes` in total, or has neither non-blank text nor an image.
+    /// Copies the `keptTypes` representations of a pasteboard item, in that order, while they fit in `maxBytes`;
+    /// a representation that does not fit is left out.
+    /// Nil when it is a file copy or keeps neither non-blank text nor an image.
     init?(_ item: NSPasteboardItem) {
         guard !item.types.contains(.fileURL) else { return nil }
         var representations: [Representation] = []
-        var totalBytes = 0
-        for type in item.types {
-            guard let data = item.data(forType: type) else { continue }
-            totalBytes += data.count
-            guard totalBytes <= Self.maxBytes else { return nil }
+        var remainingBytes = Self.maxBytes
+        for type in Self.keptTypes where item.types.contains(type) {
+            guard let data = item.data(forType: type), data.count <= remainingBytes else { continue }
+            remainingBytes -= data.count
             representations.append(Representation(type: type, data: data))
         }
 
-        let text = item.string(forType: .string).flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
+        let text = representations.first { $0.type == .string }
+            .flatMap { String(data: $0.data, encoding: .utf8) }
+            .flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
         let image = text == nil ? Self.image(in: representations) : nil
         guard text != nil || image != nil else { return nil }
 
