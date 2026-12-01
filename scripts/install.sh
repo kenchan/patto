@@ -19,7 +19,7 @@ mkdir -p "$APP/Contents/MacOS"
 cp .build/release/Clipstack "$APP/Contents/MacOS/"
 cp Resources/Info.plist "$APP/Contents/"
 
-codesign --force --sign "$IDENTITY" --identifier "$BUNDLE_ID" "$APP"
+codesign --force --options runtime --sign "$IDENTITY" --identifier "$BUNDLE_ID" "$APP"
 codesign -d -r- "$APP" 2>&1 | grep designated || true
 
 INSTALLED_BINARY="$DEST/Contents/MacOS/Clipstack"
