@@ -54,3 +54,7 @@ Modifiers are `cmd`, `shift`, `ctrl` and `opt`, and at least one of `cmd`, `ctrl
 - Pasting sends ⌘ and the key at the V position of an ANSI keyboard, which is V on US and JIS layouts but not on layouts such as Dvorak
 - The pasteboard is checked once a second, so of two copies made within about a second, only the later one is recorded
 - Only what is on the clipboard at launch is picked up from before Patto started; earlier copies are not in the history
+
+## License
+
+MIT. See [LICENSE](LICENSE).
