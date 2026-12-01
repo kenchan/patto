@@ -2,9 +2,9 @@
 
 ## Build
 
-- `scripts/install.sh` builds the app, installs it to `~/Applications/Patto.app` and relaunches it. Use `swift build -c release` alone to only check that it compiles
-- Sign with the self-signed certificate `Patto Dev` in the login keychain. Do not go back to ad-hoc signing: it drops the Accessibility permission on every rebuild
-- There is no test target: only the Command Line Tools are installed, and neither XCTest nor Swift Testing is available with them
+- `swift build -c release` checks that it compiles. `scripts/install.sh` also bundles and signs the app, installs it to `~/Applications/Patto.app` and relaunches it
+- The project must build with the Command Line Tools alone, without Xcode. That is also why there is no test target: neither XCTest nor Swift Testing is available there
+- Sign with a fixed code signing identity (`Patto Dev` by default, see README). Do not switch to ad-hoc signing: it drops the Accessibility permission on every rebuild
 
 ## Design constraints
 
