@@ -47,8 +47,8 @@ enum Caret {
     private static func caretAfterPreviousCharacter(of element: AXUIElement, range: CFRange) -> NSRect? {
         guard range.length == 0, range.location > 0 else { return nil }
         let previousRange = CFRange(location: range.location - 1, length: 1)
-        guard let previousCharacter = string(of: element, range: previousRange),
-              !previousCharacter.allSatisfy(\.isNewline),
+        let previousIsNewline = string(of: element, range: previousRange).map { $0.allSatisfy(\.isNewline) } ?? false
+        guard !previousIsNewline,
               let previous = bounds(of: element, range: previousRange)
         else { return nil }
         return NSRect(x: previous.maxX, y: previous.minY, width: 0, height: previous.height)
