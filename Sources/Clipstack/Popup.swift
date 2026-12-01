@@ -25,7 +25,7 @@ final class PopupTable: NSTableView {
     }
 
     private func moveSelection(by offset: Int) {
-        guard numberOfRows > 0 else { return }
+        guard selectedRow >= 0 else { return }
         let row = min(max(selectedRow + offset, 0), numberOfRows - 1)
         selectRowIndexes([row], byExtendingSelection: false)
         scrollRowToVisible(row)
@@ -93,7 +93,7 @@ final class Popup: NSObject, NSTableViewDataSource, NSTableViewDelegate {
     func show(_ items: [ClipItem], near caret: NSRect) {
         self.items = items
         table.reloadData()
-        table.selectRowIndexes([0], byExtendingSelection: false)
+        table.selectRowIndexes(items.isEmpty ? [] : [0], byExtendingSelection: false)
         table.scrollRowToVisible(0)
 
         let listHeight = min((0..<numberOfRows(in: table)).reduce(0) { $0 + rowHeight($1) }, Self.maxListHeight)
@@ -189,6 +189,7 @@ final class Popup: NSObject, NSTableViewDataSource, NSTableViewDelegate {
     }
 
     @objc private func selectClickedRow() {
+        guard table.clickedRow >= 0 else { return }
         selectCurrentRow()
     }
 
