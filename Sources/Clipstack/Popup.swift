@@ -11,6 +11,8 @@ final class PopupPanel: NSPanel {
 }
 
 final class PopupTable: NSTableView {
+    private static let shortcutModifiers: NSEvent.ModifierFlags = [.command, .control, .option, .shift]
+
     var onEnter: (() -> Void)?
     var onCancel: (() -> Void)?
 
@@ -18,8 +20,8 @@ final class PopupTable: NSTableView {
         switch Int(event.keyCode) {
         case kVK_Return, kVK_ANSI_KeypadEnter: onEnter?()
         case kVK_Escape: onCancel?()
-        case kVK_ANSI_J where event.modifierFlags.isDisjoint(with: .deviceIndependentFlagsMask): moveSelection(by: 1)
-        case kVK_ANSI_K where event.modifierFlags.isDisjoint(with: .deviceIndependentFlagsMask): moveSelection(by: -1)
+        case kVK_ANSI_J where event.modifierFlags.isDisjoint(with: Self.shortcutModifiers): moveSelection(by: 1)
+        case kVK_ANSI_K where event.modifierFlags.isDisjoint(with: Self.shortcutModifiers): moveSelection(by: -1)
         default: super.keyDown(with: event)
         }
     }
